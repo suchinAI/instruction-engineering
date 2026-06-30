@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 提示詞工程與指令設計互動指南</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f5f7ff',
+              100: '#ebf0ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght=300;400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d4d4d8;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="p-2 bg-indigo-600 rounded-lg text-white">
+        <!-- SVG Logo -->
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center space-x-2">
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">AI 提示詞工程與指令設計互動指南</h1>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 whitespace-nowrap">蘇秦 老師</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Professional Prompt Engineering Playbook</p>
+      </div>
+    </div>
+
+    <!-- 搜尋與主題切換 -->
+    <div class="flex items-center space-x-3">
+      <!-- 搜尋列 -->
+      <div class="relative hidden md:block w-64">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </span>
+        <input type="text" id="global-search" placeholder="搜尋任務或關鍵字..." class="w-full pl-9 pr-4 py-1.5 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 border-none text-slate-800 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-indigo-500 transition-all">
+      </div>
+
+      <!-- 深色模式切換按鈕 -->
+      <button onclick="toggleDarkMode()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+        <svg id="theme-icon-light" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        <svg id="theme-icon-dark" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      </button>
+
+      <!-- 行動裝置選單按鈕 -->
+      <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 行動裝置搜尋列 (僅在小螢幕顯示) -->
+  <div class="p-3 bg-slate-100 dark:bg-slate-900 md:hidden border-b border-slate-200 dark:border-slate-800">
+    <div class="relative w-full">
+      <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      </span>
+      <input type="text" id="global-search-mobile" placeholder="搜尋任務或關鍵字..." class="w-full pl-9 pr-4 py-2 text-sm rounded-lg bg-white dark:bg-slate-800 border-none text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500">
+    </div>
+  </div>
+
+  <div class="flex-1 flex overflow-hidden">
+    <!-- 左側導覽列 (Sidebar) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-30 w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full md:translate-x-0 md:static transition-transform duration-200">
+      <div class="flex-1 overflow-y-auto p-4 space-y-6">
+        <!-- 導覽分類選單 -->
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">引言與基礎觀念</h3>
+          <nav class="space-y-1">
+            <button onclick="switchTab('tab-intro')" id="btn-tab-intro" class="sidebar-btn active flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">💡</span> 中文與英文提示詞的比較
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PART 1 提示詞解構</h3>
+          <nav class="space-y-1">
+            <button onclick="switchTab('tab-part1-elements')" id="btn-tab-part1-elements" class="sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">🧱</span> 提示詞八大要素
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PART 2 六大提示詞分類</h3>
+          <nav class="space-y-1" id="part2-categories-nav">
+            <!-- 由 JS 動態產生分類 -->
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PART 3 指令實戰開發</h3>
+          <nav class="space-y-1">
+            <button onclick="switchTab('tab-part3-agent')" id="btn-tab-part3-agent" class="sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">✍️</span> Agent 專案發想與 GAS
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PART 4 常用標記符號</h3>
+          <nav class="space-y-1">
+            <button onclick="switchTab('tab-part4-symbols')" id="btn-tab-part4-symbols" class="sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">🔣</span> Markdown 與標記語法
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">PART 5 應用與探討</h3>
+          <nav class="space-y-1">
+            <button onclick="switchTab('tab-part5-notebooklm')" id="btn-tab-part5-notebooklm" class="sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">🚀</span> NotebookLM 實戰指南
+            </button>
+            <button onclick="switchTab('tab-advanced-semantics')" id="btn-tab-advanced-semantics" class="sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors">
+              <span class="mr-2">🧠</span> 深入探討：語意學與位階
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- 側邊欄下方宣告 -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+        <div class="flex items-center space-x-2 text-xs text-slate-400">
+          <span>🇹🇼 繁體中文在地化編譯</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 space-y-8" id="main-content-area">
+      
+      <!-- 搜尋結果展示區 (隱藏，僅在搜尋時啟用) -->
+      <section id="search-results-section" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-bold text-slate-900 dark:text-white flex items-center">
+            <span class="mr-2">🔍</span> 搜尋結果
+          </h2>
+          <button onclick="clearSearch()" class="text-sm text-indigo-500 hover:text-indigo-600">清除搜尋</button>
+        </div>
+        <div id="search-results-container" class="grid grid-cols-1 gap-4">
+          <!-- 搜尋結果內容 -->
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: 引言與基礎觀念 (tab-intro)
+           ============================================== -->
+      <section id="tab-intro" class="tab-content space-y-6">
+        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg">
+          <h2 class="text-2xl md:text-3xl font-extrabold mb-2">中文與英文提示詞的比較：如何提升 AI 溝通效率？</h2>
+          <p class="text-indigo-100 max-w-3xl text-sm md:text-base">
+            提示詞（Prompt）是使用者與 AI 溝通的重要工具，而提示詞所使用的語言，也會影響模型對任務的理解與最終輸出品質。雖然目前主流大型語言模型支援多種語言，但由於訓練資料、技術文件與 AI 專業術語大多以英文為主，因此在許多情境下，英文提示詞通常更容易獲得精確且符合預期的結果。
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="text-indigo-500 text-3xl mb-3">🌎</div>
+            <h3 class="text-lg font-bold mb-2">為什麼英文提示詞效果較佳？</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              主要原因在於大模型訓練語料中，英文佔比最高，對英文語意、語法、邏輯關係和學術概念掌握最完整。
+            </p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="text-indigo-500 text-3xl mb-3">🛠️</div>
+            <h3 class="text-lg font-bold mb-2">術語對應直接、無落差</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              AI 領域的關鍵術語（如 Prompt、Agent、API、JSON 等）源自英文。直接使用英文提示詞可避免多重翻譯轉換產生的語意偏誤。
+            </p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="text-indigo-500 text-3xl mb-3">🎯</div>
+            <h3 class="text-lg font-bold mb-2">適合精準、高規任務</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              對於結構化輸出、程式開發、影像生成與複雜邏輯限制，英文能更清晰地傳遞邊界條件與精細限制。
+            </p>
+          </div>
+        </div>
+
+        <!-- 任務適合度 -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800">
+          <h3 class="text-lg font-bold mb-4 flex items-center"><span class="mr-2">🔥</span> 哪些任務特別適合英文提示詞？</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 text-center">
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium text-sm">🎨 影像與影片生成</div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium text-sm">💻 程式開發</div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium text-sm">📊 資料分析</div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium text-sm">🤖 Agent 流程設計</div>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800 font-medium text-sm">📄 專業文件與簡報</div>
+          </div>
+        </div>
+
+        <!-- 終極解決方案工作流 -->
+        <div class="bg-indigo-50 dark:bg-indigo-950/40 rounded-xl p-6 border border-indigo-100 dark:border-indigo-900/50">
+          <h3 class="text-lg font-bold text-indigo-950 dark:text-indigo-200 mb-4 flex items-center">
+            <span class="mr-2">⚡</span> 最佳工作流：「中文構思，AI 產生英文提示詞」
+          </h3>
+          <p class="text-sm text-indigo-900/80 dark:text-indigo-300/80 mb-4">
+            不需要具備極高的高階英文寫作能力，先以直覺的中文描述任務關鍵，再請 AI 生成結構化的英文提示詞。
+          </p>
+          
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-lg border border-indigo-200 dark:border-indigo-900/50 space-y-3 mb-6">
+            <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">實用轉換指令範本</p>
+            <p class="text-sm font-semibold italic text-slate-700 dark:text-slate-300">
+              「你是一名 [任務] 專家，請提供一個英文提示詞，任務是 [任務說明與細節]。」
+            </p>
+          </div>
+
+          <!-- 視覺化步驟 -->
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-sm text-center">
+              <span class="text-indigo-500 font-black text-xl">1</span>
+              <p class="font-bold text-sm mt-1">中文構思</p>
+              <p class="text-xs text-slate-500 mt-1">釐清您的關鍵目標與任務邊界</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-sm text-center">
+              <span class="text-indigo-500 font-black text-xl">2</span>
+              <p class="font-bold text-sm mt-1">中文描述需求</p>
+              <p class="text-xs text-slate-500 mt-1">用日常中文寫下具體的需求草稿</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-sm text-center">
+              <span class="text-indigo-500 font-black text-xl">3</span>
+              <p class="font-bold text-sm mt-1">AI 產出英文提示詞</p>
+              <p class="text-xs text-slate-500 mt-1">交給 AI 幫您轉化成高精度的英文結構</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-lg shadow-sm text-center">
+              <span class="text-indigo-500 font-black text-xl">4</span>
+              <p class="font-bold text-sm mt-1">英文提示詞執行</p>
+              <p class="text-xs text-slate-500 mt-1">將產出的高規格提示詞貼入 AI 執行</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: PART 1 提示詞八大要素 (tab-part1-elements)
+           ============================================== -->
+      <section id="tab-part1-elements" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-white">🧱 提示詞八大要素與解構</h2>
+          <p class="text-sm text-slate-500 mt-1">一個完整的專業提示詞，通常由以下關鍵元素交叉組成，用以嚴格約束 AI 的生成空間。</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- 左側：要素清單 -->
+          <div class="lg:col-span-1 space-y-3">
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+              <h3 class="font-bold text-indigo-600 dark:text-indigo-400 border-b border-slate-100 dark:border-slate-800 pb-2 mb-2">構成要素總覽</h3>
+              
+              <div onclick="selectElement(1)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[1]</span> 角色 (Persona)
+              </div>
+              <div onclick="selectElement(2)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[2]</span> 背景資訊 (Context)
+              </div>
+              <div onclick="selectElement(3)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[3]</span> 任務說明 (Task)
+              </div>
+              <div onclick="selectElement(4)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[4]</span> 檢索資料 (Knowledge)
+              </div>
+              <div onclick="selectElement(5)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[5]</span> 指令 (Instruction)
+              </div>
+              <div onclick="selectElement(6)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[6]</span> 限制條件 (Constraints)
+              </div>
+              <div onclick="selectElement(7)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[7]</span> 範例 (Shots)
+              </div>
+              <div onclick="selectElement(8)" class="element-item cursor-pointer p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                <span class="font-bold text-xs text-indigo-500 mr-1">[8]</span> 輸出格式 (Format)
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側：要素詳細內容與程式碼實例對應 -->
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm min-h-[300px] flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-4">
+                  <h4 id="elem-title" class="text-xl font-bold text-slate-900 dark:text-white">點擊左側要素看解說</h4>
+                  <span id="elem-tag" class="px-2.5 py-1 rounded text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">ELEMENTS</span>
+                </div>
+                <p id="elem-desc" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
+                  請點選左側構成要素以取得對應的學術解說與實務案例剖析。
+                </p>
+              </div>
+
+              <!-- 實體提示詞區塊對應 -->
+              <div id="elem-example-container" class="hidden space-y-2">
+                <span class="text-xs font-bold text-indigo-500 uppercase tracking-wider">實際提示詞區塊對應範例 (TASK 1)</span>
+                <div class="p-4 rounded-lg bg-slate-950 text-emerald-400 font-mono text-xs overflow-x-auto whitespace-pre-wrap border border-slate-800" id="elem-code-block">
+                  <!-- code goes here -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 完整範例 (TASK 1) -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <span class="px-2 py-0.5 rounded text-xs bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-400 font-bold">TASK 1 完整提示詞展示</span>
+              <h3 class="text-lg font-bold mt-1">高中跨學科自主學習主題生成 (RAG 模擬提示詞)</h3>
+            </div>
+            <button onclick="copyToClipboard('task1-prompt')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">
+              複製完整提示詞
+            </button>
+          </div>
+          <pre id="task1-prompt" class="p-4 rounded-lg bg-slate-950 text-slate-300 font-mono text-xs overflow-x-auto whitespace-pre-wrap border border-slate-800 max-h-96">
+[Context]
+You are acting as an expert AI curriculum designer specializing in high school interdisciplinary education. The Taiwan Ministry of Education emphasizes the development of "Core Competencies" under the 108 Curriculum Guidelines, encouraging students to combine multiple subjects to solve real-world problems. A group of Taiwanese high school students needs to brainstorm an interdisciplinary research project topic for their autonomous learning requirement.
+
+[Task]
+Your task is to generate three unique, high-quality, and feasible interdisciplinary research project topics based on the students' interests and the provided external guidelines.
+
+[Retrieved Knowledge]
+According to recent educational studies and the official 108 Curriculum handbook:
+Effective interdisciplinary themes often combine "Local Cultural Studies" with "Emerging Technology Application" (e.g., using AI or IoT to preserve traditional crafts).
+Project feasibility must align with high school resources, meaning data collection should be doable within one semester (approx. 4 months) without requiring advanced laboratory equipment.
+
+[Instruction]
+Analyze the students' current academic interests: [Student Interests: English Language Learning & Environmental Sustainability].
+Synthesize these interests with the retrieved knowledge regarding local cultural studies and technology applications.
+Formulate three distinct research project topics that bridge these fields.
+Provide a brief overview, the subjects combined, and a potential research question for each topic.
+
+[Constraints]
+DO NOT suggest projects that require advanced laboratory testing, high budgets, or access to restricted university-level databases.
+DO NOT use Mainland China terminology or heavily translated phrases (e.g., avoid terms like "優化", "調研", "核心", "接口"). Use standard Taiwanese educational terms.
+The response must be entirely in English, except for specific Taiwanese cultural proper nouns.
+Do not include any conversational filler (e.g., "Sure, here are the topics:") at the beginning or end of your response.
+
+[Examples / Shots]
+Example 1:
+Project Topic: English Audio Guides for Eco-Tourism in Yangmingshan: A Study on Combining Language Skills with Environmental Protection
+Subjects Intersected: English Literature + Environmental Science + Digital Media
+Research Question: How can high school students utilize mobile audio storytelling to enhance foreign tourists' awareness of volcanic geology in Yangmingshan?
+
+[Output Format]
+Please output the final result strictly using the following layout:
+Topic 1: [Insert Title Here]
+Subjects Intersected: [Subject A] + [Subject B]
+Project Overview: [A 2-sentence description of the project goal and methods]
+Research Question: [The primary question the students will investigate]
+
+Topic 2: [Insert Title Here]
+Subjects Intersected: [Subject A] + [Subject B]
+Project Overview: [A 2-sentence description]
+Research Question: [The primary question]
+
+Topic 3: [Insert Title Here]
+Subjects Intersected: [Subject A] + [Subject B]
+Project Overview: [A 2-sentence description]
+Research Question: [The primary question]</pre>
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: PART 2 提示詞分類面板
+           ============================================== -->
+      <section id="tab-part2-hub" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white" id="part2-title">提示詞分類與任務庫</h2>
+            <p class="text-sm text-slate-500 mt-1" id="part2-subtitle">探索學術推理框架與實務應用提示工程</p>
+          </div>
+          <!-- 面板篩選器 -->
+          <div class="flex items-center space-x-2 overflow-x-auto pb-1 md:pb-0" id="task-filter-pills">
+            <!-- 動態加入過濾標籤 -->
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <!-- 任務選單 -->
+          <div class="xl:col-span-1 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col h-[600px]">
+            <span class="text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">任務清單 (點擊切換閱讀)</span>
+            <div class="flex-1 overflow-y-auto space-y-1.5 pr-2" id="tasks-list-container">
+              <!-- JS 動態插入 -->
+            </div>
+          </div>
+
+          <!-- 任務互動詳情、Prompt Lab (即時編輯器) -->
+          <div class="xl:col-span-2 space-y-6">
+            <!-- 詳情 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                  <span id="task-detail-id" class="px-2 py-0.5 rounded text-xs bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold">TASK ID</span>
+                  <h3 id="task-detail-title" class="text-xl font-bold mt-1 text-slate-900 dark:text-white">點選任務查看</h3>
+                </div>
+                <div class="flex space-x-2">
+                  <button id="btn-copy-task-prompt" onclick="copyActiveTaskPrompt()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition-colors">
+                    複製提示詞
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">任務與邏輯解說</h4>
+                <p id="task-detail-desc" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                  請於左側列表點擊任何一個任務，右側即會為您解析其提示詞架構。
+                </p>
+              </div>
+
+              <!-- 提示詞編輯器區塊 -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-bold text-indigo-500 uppercase tracking-wider">提示詞內容範例</h4>
+                  <span class="text-[10px] text-slate-400">在 [ ] 括號內的變數可在下方即時編輯修改</span>
+                </div>
+                <!-- 程式碼範例區塊 -->
+                <pre id="task-detail-prompt-block" class="p-4 rounded-lg bg-slate-950 text-emerald-400 font-mono text-xs overflow-x-auto whitespace-pre-wrap border border-slate-800 max-h-60"></pre>
+              </div>
+
+              <!-- 變數即時編輯面板 (Prompt Lab) -->
+              <div id="prompt-lab-container" class="hidden p-4 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-3">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center">
+                  <span class="mr-1">🧪</span> Prompt Lab 即時變數編輯器
+                </span>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="prompt-lab-inputs">
+                  <!-- JS 動態插入 input 控制項 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: PART 3 指令實戰開發 (tab-part3-agent)
+           ============================================== -->
+      <section id="tab-part3-agent" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-white">✍️ Agent 專案發想與 Google Apps Script (GAS) 開發</h2>
+          <p class="text-sm text-slate-500 mt-1">從流程發想、草稿、調整優化到實戰產生自動化測驗表單程式碼，了解一整套系統化的指令開發流程。</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- 流程發想四部曲 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 class="text-lg font-bold flex items-center text-indigo-500">
+              <span class="mr-2">🔄</span> 專案發想四步工作流
+            </h3>
+            
+            <div class="space-y-4">
+              <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border-l-4 border-indigo-500">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">步驟 1：任務發想 (Task Definition)</span>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">釐清產出給誰用、後續用途（如 Google 表單）、已知限制（題數、語文需求）。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border-l-4 border-indigo-500">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">步驟 2：草擬初稿 (Rough Draft)</span>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">簡略敘述角色、目標、輸入描述與例外狀況處理機制。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border-l-4 border-indigo-500">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">步驟 3：任務指令 (Structured Execution)</span>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">具體提供角色、脈絡、限制、解說規範與例外處理條款。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 border-l-4 border-indigo-500">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">步驟 4：交叉審查 (Peer Review)</span>
+                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">讓 AI 或另一方從「完整性、明確性、可執行性」進行代碼與流程審查。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- GAS 自動表單測驗任務 -->
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2 py-0.5 rounded text-xs bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold">TASK 35 實戰指令</span>
+                <button onclick="copyToClipboard('task35-prompt')" class="text-xs text-indigo-500 hover:text-indigo-600">複製指令</button>
+              </div>
+              <h3 class="text-lg font-bold">取得自動化測驗 GAS 程式碼指令</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-2">
+                用於請 AI 產生 Google Apps Script (GAS) 程式碼，將讀入的題目自動轉入並命名表單，配分、啟用測驗模式，並將中文解說綁定為答題回饋。
+              </p>
+            </div>
+
+            <pre id="task35-prompt" class="p-4 rounded-lg bg-slate-950 text-slate-300 font-mono text-[10px] overflow-y-auto max-h-48 border border-slate-800 mt-4">
+請扮演一位專業的 Google Apps Script 開發專家。請撰寫一段完整的 GAS 程式碼，目的是將提供的 20 題統測英文科試題自動轉換並生成一個 Google 表單。
+為了讓表單能作為線上測驗使用，請確保程式碼精準包含以下設定：
+1. 表單基本設定：自動建立新表單，命名為「統測英文科字彙單題練習」，並將其設定為「測驗模式」，以便系統自動批改分數。
+2. 題目建置：使用迴圈讀取題目陣列資料，將每題設定為「單選題」，並設定為「必填」。
+3. 選項與配分：每題需匯入 A、B、C、D 四個選項，並在程式中透過 isCorrect 精準標記該題的正確答案。請將每題配分設定為 5 分。
+4. 詳解回饋：請將每題附帶的「繁體中文解說」，寫入為該題答對與答錯時顯示的「意見回饋」，讓學生送出表單後能立即看見詳解。
+5. 日誌輸出：程式碼執行完畢後，請透過 Logger.log 自動印出這份新表單的「編輯網址」與「測驗發布網址」。
+6. 操作指南：最後，請條列式提供在 Google Apps Script 編輯器中貼上、執行以及授權的完整步驟說明。</pre>
+          </div>
+        </div>
+
+        <!-- 互評與提問機制 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+            <span class="px-2 py-0.5 rounded text-xs bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-400 font-bold">TASK 36 指令設計</span>
+            <h3 class="text-lg font-bold mt-2">先詢問提問方式的指令</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-2 mb-4 leading-relaxed">
+              先不直接提問，而是請模型給予最佳的提問框架，再依建議提交真實任務。
+            </p>
+            <div class="p-3 bg-slate-950 text-emerald-400 font-mono text-xs rounded-lg border border-slate-800">
+              步驟 1：任務發想——確定希望模型回答的主題。
+              步驟 2：詢問最佳提問方式——將主題給予模型，要求提供精準提問框架。
+              步驟 3：整合模型建議，正式提交任務取得精準解答。
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800">
+            <span class="px-2 py-0.5 rounded text-xs bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-400 font-bold">TASK 37 指令設計</span>
+            <h3 class="text-lg font-bold mt-2">模型雙向互評指令</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-2 mb-4 leading-relaxed">
+              利用學者角色嚴厲審查另一模型的輸出，藉此抓出盲點、缺漏並迭代修改。
+            </p>
+            <div class="p-3 bg-slate-950 text-emerald-400 font-mono text-xs rounded-lg border border-slate-800">
+              任務指令：你是一名電腦科學與教學設計專家。請審查以下說明，並以下列格式回覆：
+              第一部分：列出說明中的缺失、不精確或錯誤。
+              第二部分：依據問題清單，提供完整的修正版。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: PART 4 常用標記符號 (tab-part4-symbols)
+           ============================================== -->
+      <section id="tab-part4-symbols" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-white">🔣 提示詞中的常用符號與標記語法</h2>
+          <p class="text-sm text-slate-500 mt-1">善用 Markdown、XML 標籤、程式碼引號等結構化符號，可輔助大模型瞬間釐清語意脈絡與執行指令層次。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="symbols-grid">
+          <!-- 由 JS 動態繪製符號卡片 -->
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: PART 5 NotebookLM 實戰指南 (tab-part5-notebooklm)
+           ============================================== -->
+      <section id="tab-part5-notebooklm" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-white">🚀 NotebookLM 常見使用盲點與對應提示詞</h2>
+          <p class="text-sm text-slate-500 mt-1">針對 Google 智慧筆記 NotebookLM 在實務操作中的常見雷區，提供一對一的解方與精準英文提示詞。</p>
+        </div>
+
+        <!-- 盲點對照手冊 (一對一卡片) -->
+        <div class="grid grid-cols-1 gap-6" id="notebooklm-pitfalls-container">
+          <!-- JS 動態插入 -->
+        </div>
+
+        <!-- 框架大總結 -->
+        <div class="bg-indigo-600 text-white rounded-2xl p-6 shadow-md">
+          <h3 class="text-xl font-bold mb-3 flex items-center">
+            <span class="mr-2">💡</span> NotebookLM 提示詞黃金架構（五合一原則）
+          </h3>
+          <p class="text-indigo-100 text-sm mb-4 leading-relaxed">
+            欲發揮 NotebookLM 最高水準，撰寫提示詞時應同時涵蓋以下 5 個元素：
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 text-center text-slate-900 font-bold">
+            <div class="bg-white p-3 rounded-lg shadow-sm">
+              <span class="block text-indigo-600 text-xs uppercase tracking-wider mb-1">1. 控制來源</span>
+              <span class="text-sm">Source Control</span>
+            </div>
+            <div class="bg-white p-3 rounded-lg shadow-sm">
+              <span class="block text-indigo-600 text-xs uppercase tracking-wider mb-1">2. 明確任務</span>
+              <span class="text-sm">Task Definition</span>
+            </div>
+            <div class="bg-white p-3 rounded-lg shadow-sm">
+              <span class="block text-indigo-600 text-xs uppercase tracking-wider mb-1">3. 指定格式</span>
+              <span class="text-sm">Output Structure</span>
+            </div>
+            <div class="bg-white p-3 rounded-lg shadow-sm">
+              <span class="block text-indigo-600 text-xs uppercase tracking-wider mb-1">4. 要求證據</span>
+              <span class="text-sm">Evidence Requirement</span>
+            </div>
+            <div class="bg-white p-3 rounded-lg shadow-sm">
+              <span class="block text-indigo-600 text-xs uppercase tracking-wider mb-1">5. 建立驗證</span>
+              <span class="text-sm">Verification Process</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==============================================
+           TAB: 深入探討：語意學與位階 (tab-advanced-semantics)
+           ============================================== -->
+      <section id="tab-advanced-semantics" class="tab-content hidden space-y-6">
+        <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+          <h2 class="text-2xl font-black text-slate-900 dark:text-white">🧠 深入探討：語意階層與指令優先權</h2>
+          <p class="text-sm text-slate-500 mt-1">從語意學（Semantics）及程式設計視角，深度解讀大型語言模型（LLM）的架構控制機制。</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="text-lg font-bold text-indigo-500 flex items-center">
+              <span class="mr-2">📂</span> 1. 上位詞與下位詞在指令的映射
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              語意學中，上位詞（Hypernym）代表類別概念（如 animal），下位詞（Hyponym）代表具體實例（如 dog）。
+            </p>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              在 AI 提示設計中，**系統指令（System Prompt）**扮演著規範全局、具有高優先權的「上位架構」；而**任務指令（User Prompt）**則是其下位的具體實例與執行層。這樣的階層化設計能極佳地穩定模型輸出。
+            </p>
+            <div class="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg text-xs font-mono space-y-1">
+              <p>• 上位詞: System Prompt（設定最高原則、排除特定用語）</p>
+              <p>• 下位詞: User Prompt（當前欲處理的 20 題試題文本）</p>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="text-lg font-bold text-indigo-500 flex items-center">
+              <span class="mr-2">⚖️</span> 2. 衝突時的優先權控制位階
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              當模型面臨指示衝突時，會依循內部嚴格的優先位階決策。由高至低通常為：
+            </p>
+            <div class="space-y-2">
+              <div class="flex items-center space-x-2">
+                <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                <span class="text-xs font-bold">系統指令 (System Prompts) —— 最高原則與安全性過濾限制</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">2</span>
+                <span class="text-xs font-bold">開發者指令 (Developer Instructions) —— API路由與合規層控制</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="w-6 h-6 rounded-full bg-indigo-400 text-white text-xs font-bold flex items-center justify-center">3</span>
+                <span class="text-xs font-bold">使用者客製化任務指令 (User Prompts) —— 實際內容輸出</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RAG / GAS 範本 -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-200 dark:border-slate-800">
+          <h3 class="text-lg font-bold mb-3 flex items-center">
+            <span class="mr-2">📋</span> 自動產生 Google 表單測驗之 GAS 指令範本
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">
+            此範本結合了上述的語意學階層，提供可重複使用的標準化指令結構：
+          </p>
+          <pre class="p-4 rounded-lg bg-slate-950 text-emerald-400 font-mono text-xs overflow-x-auto whitespace-pre-wrap border border-slate-800">
+表單名稱：[名稱]
+任務類型：[問卷 / 試題]
+資料欄位規範：{"範疇": "", "題目內容": "", "選項": [], "正確答案": "", "配分": 10}
+判斷邏輯：若「選項」陣列為空，建立為「簡答題」；若有提供「選項」，則建立為「選擇題」。
+
+[貼上具體題目，此客製化指令將繼承上述範本規範執行產出]</pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 浮動 Toast 提示 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-indigo-600 text-white px-4 py-2.5 rounded-lg shadow-xl text-sm font-medium transform translate-y-12 opacity-0 transition-all duration-300 pointer-events-none flex items-center space-x-2">
+    <span>📋</span> <span id="toast-text">已複製到剪貼簿</span>
+  </div>
+
+  <!-- JavaScript 資料與邏輯層 -->
+  <script>
+    // --- 全局資料定義 ---
+    const elementDetails = {
+      1: {
+        title: "1. 角色 (Persona)",
+        desc: "設定 AI 扮演的角色或領域專家身分，藉此引導模型採用特定的專業語氣、思考邏輯、知識深度與風格進行回應。",
+        example: `You are acting as an expert AI curriculum designer specializing in high school interdisciplinary education.`
+      },
+      2: {
+        title: "2. 背景資訊 (Context)",
+        desc: "交代當前任務所處的時空背景、產業脈絡、目標受眾與限制條件。此要素能協助 AI 完全理解任務場景，避免給出過於泛化的答案。",
+        example: `The Taiwan Ministry of Education emphasizes the development of "Core Competencies" under the 108 Curriculum Guidelines... A group of Taiwanese high school students needs to brainstorm an interdisciplinary research project topic...`
+      },
+      3: {
+        title: "3. 任務說明 (Task)",
+        desc: "明確定義此提示詞的核心執行目標與終點產出，為 AI 明確描繪出『究竟要完成什麼任務』。",
+        example: `Your task is to generate three unique, high-quality, and feasible interdisciplinary research project topics based on the students' interests and the provided external guidelines.`
+      },
+      4: {
+        title: "4. 檢索資料 (Knowledge)",
+        desc: "模擬 RAG (檢索增強生成) 機制，直接提供與任務最相關的外部參考文件、知識庫或內部規範段落，強迫模型必須依據此段資料，極大化減少幻覺。",
+        example: `According to recent educational studies and the official 108 Curriculum handbook:\n- Effective interdisciplinary themes often combine "Local Cultural Studies" with "Emerging Technology Application"...\n- Project feasibility must align with high school resources...`
+      },
+      5: {
+        title: "5. 指令 (Instruction)",
+        desc: "具體命令 AI 執行的具體拆解步驟。通常是串聯思考、分析、整合及格式產出的關鍵指令。",
+        example: `Analyze the students' current academic interests...\nSynthesize these interests...\nFormulate three distinct research project topics...\nProvide a brief overview...`
+      },
+      6: {
+        title: "6. 限制條件 (Constraints)",
+        desc: "為 AI 回應設立絕對的邊界紅線與禁制令（包括排除簡體或大陸用語、排除客套前綴、排除複雜大學數據庫、字數上限等）。",
+        example: `DO NOT suggest projects that require advanced laboratory testing...\nDO NOT use Mainland China terminology or heavily translated phrases (avoid terms like "優化", "調研", "核心", "接口")...\nThe response must be entirely in English...`
+      },
+      7: {
+        title: "7. 範例 (Shots)",
+        desc: "提供 1 至多個示範樣本，能對模型輸出產生極強的對照引導效果（如少樣本 Few-Shot 推理），讓模型遵循完全相同的結構與寫作深度。",
+        example: `Example 1:\nProject Topic: English Audio Guides for Eco-Tourism...\nSubjects Intersected: English Literature + Environmental Science...\nResearch Question: How can high school students...`
+      },
+      8: {
+        title: "8. 輸出格式 (Format)",
+        desc: "嚴格規範模型最終的排版樣貌（如 JSON、Markdown 表格或特定編號格式），以便後續能直接導入其他數據系統或程式中。",
+        example: `Please output the final result strictly using the following layout:\nTopic 1: [Insert Title Here]\nSubjects Intersected: [Subject A] + [Subject B]\nProject Overview: [A 2-sentence description...]\nResearch Question: [The primary question...]`
+      }
+    };
+
+    const taskCategories = [
+      { id: "cat1", name: "第一類：範例引導" },
+      { id: "cat2", name: "第二類：推理與規劃" },
+      { id: "cat3", name: "第三類：輸出控制" },
+      { id: "cat4", name: "第四類：情境與角色" },
+      { id: "cat5", name: "第五類：品質與知識增強" },
+      { id: "cat6", name: "第六類：架構與工作流" }
+    ];
+
+    const tasksData = [
+      {
+        id: "TASK 2",
+        cat: "cat1",
+        title: "零範例提示 (Zero-Shot)",
+        desc: "不提供任何範例，直接要求模型完成分類或判斷任務。高度依賴模型自身的預訓練常識與邏輯能力。",
+        prompt: "Classify the sentiment of this sentence as positive, negative, or neutral:\n'I think the vacation is okay.'"
+      },
+      {
+        id: "TASK 3",
+        cat: "cat1",
+        title: "單一範例提示 (One-Shot)",
+        desc: "提供一個格式範本。適合模型對該任務格式或特定術語可能不甚熟悉、需要固定輸出形式的任務。",
+        prompt: "Classify the sentiment of the sentence below.\n\nExample: 'I love this book.' → Positive.\n\nNow classify: 'The movie was boring.'"
+      },
+      {
+        id: "TASK 4",
+        cat: "cat1",
+        title: "少數範例提示 (Few-Shot)",
+        desc: "提供少量（2-5個）的高品質範例，讓模型在極短時間內理解並歸納出回答格式與處理範式。",
+        prompt: "Classify sentiment based on the examples:\n\nExample 1: 'The food was great.' → Positive\nExample 2: 'I did not like the service.' → Negative\n\nNow classify: 'The presentation was okay.'"
+      },
+      {
+        id: "TASK 5",
+        cat: "cat1",
+        title: "對比範例提示 (Contrastive)",
+        desc: "加強版的少樣本技巧。同時給予模型「正確」與「錯誤」的範例並註明原因，適合對於專業、格式或資訊安全有嚴密要求的場景。",
+        prompt: "Write a professional email subject line.\n\nBad example: 'hey about the meeting' → Too casual and vague\nGood example: 'Action Required: Q3 Budget Review – Thursday 3PM' → Clear and professional\n\nNow write a subject line for: a follow-up email on a pending contract signature."
+      },
+      {
+        id: "TASK 6",
+        cat: "cat1",
+        title: "類比推理提示 (Analogical)",
+        desc: "指令要求模型「先自己生出兩個相似的推理題目及詳解」，再以此為基礎解決新問題。適用於抽象創意或困難的推理題目。",
+        prompt: "Before answering the question below, first generate two similar problems you already know how to solve, along with their solutions. Then use those as reference to solve the new problem.\n\nNew problem: How would you design a loyalty program for a [productType]?"
+      },
+      {
+        id: "TASK 7",
+        cat: "cat2",
+        title: "思維鏈提示 (CoT)",
+        desc: "引導模型展開中間的推理與計算步驟，而不是直奔最終答案。特別適合複雜的邏輯推理或數學推導。",
+        prompt: "一家商店將商品先以原價的 [discount1] 折出售，結帳時再額外給予 [discount2] 折，請問最終的實際售價是原價的幾折？\n\n請一步步說明推理過程。請先確認已知條件，再詳細列出每一步的計算流程，最後給出明確的答案。"
+      },
+      {
+        id: "TASK 8",
+        cat: "cat2",
+        title: "自我一致性提示 (Self-Consistency)",
+        desc: "產生多條獨立的推理鏈並進行多數決或尋求共識，從而挑選出統計上最穩定、最不易出錯的邏輯解答。",
+        prompt: "某項商品定價為 [price] 元，商家先提供 [discount1]% 的折扣，接著在折扣價的基礎上再提供 [discount2]% 的折讓。請問顧客總共節省了多少百分比的金額？\n\n請使用三種不同的邏輯推理路徑來解答此問題，完成這三種路徑的推導後，請找出這三個結果中彼此最一致、共識度最高的答案，並說明為什麼該答案才是正確的。"
+      },
+      {
+        id: "TASK 9",
+        cat: "cat2",
+        title: "思維樹提示 (Tree of Thoughts, ToT)",
+        desc: "建立多條推理與規劃的分支，自主評估各分支優缺點，遇阻回溯並重新探索，是複雜策略性規劃任務的極佳框架。",
+        prompt: "我們公司的客戶留存率在上一個季度下降了 [rate]%。\n\n為了有效解決上述問題，請先為我生成三個完全不同的戰略思考方向。就每一個方向，請分別評估其優點、缺點與執行可行性。完成評估後，請從中篩選出最佳方案，並為該方案規劃一份詳細的具體行動計畫。"
+      },
+      {
+        id: "TASK 10",
+        cat: "cat2",
+        title: "思維圖提示 (Graph of Thoughts, GoT)",
+        desc: "將思維節點結構成網狀，允許交叉連接、循環回饋與引用，最適合多重因果交織的複雜分析工作。",
+        prompt: "分析「[workStyle]」對企業組織造成的全面性影響。\n\n請採用思維圖的分析路徑。首先，請界定多個主要影響面向（例如：生產力、組織文化、營運成本、人才招聘）。接著，詳細探討這些面向之間的關連與相互影響（例如：營運成本的降低如何反過來影響組織文化的凝聚力）。在導出最終結論前，請先梳理並呈現這些脈絡之間的網狀關聯。"
+      },
+      {
+        id: "TASK 11",
+        cat: "cat2",
+        title: "逐步分解提示 (Least-to-Most)",
+        desc: "由易入難將複雜大任務拆成互為關聯的子問題。每步成果為下步基礎，特別適合系統性學習或長代碼撰寫。",
+        prompt: "我想使用 Python 撰寫一個網站資料爬蟲程式，用來定期擷取求職網站的職缺列表。\n\n請將任務拆解為數個循序漸進的子問題。先條列完成任務的 [stepsCount] 大步驟（例如：建立連線、解析網頁等），然後說明「步驟一」的程式碼與實作方式，經確認後，再繼續下一個步驟。"
+      },
+      {
+        id: "TASK 12",
+        cat: "cat2",
+        title: "ReAct 代理人框架提示",
+        desc: "將結構推理 (Reasoning) 與外部工具呼叫 (Acting) 交替進行的 Agent 機制，形成「思考 -> 行動 -> 觀察」迴圈。",
+        prompt: "你目前擁有網頁搜尋工具與高精度計算機的存取權限。\n\n若我想知道「如果去年底將 10,000 美元投入表現最佳的 [stockName] 成分股，以相同的成長率計算，該筆投資在今天價值多少？」，請嚴格依照以下結構交替回應：\n1. 判斷目前缺少什麼數據、需要呼叫什麼工具。\n2. 說明你要執行的搜尋或計算。\n3. 分析工具回傳的資料，並推導出最終答案。"
+      },
+      {
+        id: "TASK 13",
+        cat: "cat2",
+        title: "互動式需求釐清提示",
+        desc: "要求 AI 在回答前主動詢問使用者以補足缺漏資訊，大幅改善回答空泛的問題。",
+        prompt: "請你協助我撰寫一份 [docType]。\n\n撰寫之前，請先就我的需求、目標受眾、預算限制以及預期目標，主動提出關鍵問題以釐清細節。請一次列出所有的問題，在我完整回覆且你已掌握充足的背景資訊後，再啟動企劃書的撰寫。"
+      },
+      {
+        id: "TASK 14",
+        cat: "cat2",
+        title: "自動化提示詞設計工程 (APE)",
+        desc: "讓 AI 扮演測試端，根據多個指標為您生出 5 個不同版本的提示詞並進行綜合評選，找出最佳版本。",
+        prompt: "我需要一個非常精確的提示詞，任務是讓 AI 能夠從企業的財務報告中，精準抽取出關鍵的財務指標。\n\n請為我設計五個不同切入角度、語氣或結構的提示詞版本，然後依據「語意清晰度」、「任務專一性」以及「預期輸出穩定度」這三項指標，對這五個版本進行評估。最後，請推薦表現最佳的版本，並詳細說明評選依據。"
+      },
+      {
+        id: "TASK 15",
+        cat: "cat3",
+        title: "正向指令 (Positive)",
+        desc: "明確指引模型應該去做的事情、採用的語氣及應包含的格式與重點。",
+        prompt: "Create a script that takes a YouTube URL as input, extracts the transcript, summarizes the main points, and outputs a concise key points list."
+      },
+      {
+        id: "TASK 16",
+        cat: "cat3",
+        title: "負向指令 (Negative)",
+        desc: "明確條列不應出現的事情，用以嚴格鎖定內容行為界線，避免 AI 偏離預期。",
+        prompt: "Do not include advertisements, unrelated comments, or personal opinions. Avoid overly detailed transcripts or copyrighted full video content."
+      },
+      {
+        id: "TASK 17",
+        cat: "cat3",
+        title: "格式控制 (Format)",
+        desc: "強制輸出 JSON, XML 等電腦系統可直接解析讀取的字串，為 API 開發及 Agent 技術的關鍵要點。",
+        prompt: "Analyze the following customer feedback and return the result strictly in this JSON format:\n{\n  \"sentiment\": \"positive / neutral / negative\",\n  \"key_issues\": [\"issue1\", \"issue2\"],\n  \"urgency_level\": \"high / medium / low\",\n  \"suggested_action\": \"one sentence recommendation\"\n}\n\nCustomer feedback: [customerText]"
+      },
+      {
+        id: "TASK 18",
+        cat: "cat3",
+        title: "順向提示 (Forward)",
+        desc: "最典型也是最常見的提問。由使用者提供明確輸入與任務，引導生成特定輸出（輸入 -> 輸出）。",
+        prompt: "根據以下產品資訊，撰寫一段 [wordCount] 字的行銷文案：[productInfo]"
+      },
+      {
+        id: "TASK 19",
+        cat: "cat3",
+        title: "逆向提示 (Reverse)",
+        desc: "由產出結果或截圖反向推演出原始提示詞（輸出 -> 輸入）。用於複製特定風格、結構 or 介面還原。",
+        prompt: "I want to build a tool that looks and functions like the one in the attached image. Can you write the complete code to replicate this?"
+      },
+      {
+        id: "TASK 20",
+        cat: "cat3",
+        title: "方向刺激提示 (Directional Stimulus)",
+        desc: "加入關鍵字或明確的分析面向，防止模型無目的性的天馬行空產出。",
+        prompt: "Summarize the following article. Your summary must touch on these key points: [point1], [point2], and [point3].\n\nArticle: [articleText]"
+      },
+      {
+        id: "TASK 21",
+        cat: "cat4",
+        title: "角色提示 (Role)",
+        desc: "藉由賦予專業、資深的具體背景，影響 AI 的語氣與看待問題的思維深度。",
+        prompt: "You are a senior [roleTitle] with 15 years of experience in [domain]. Review the following description and provide specific, critical feedback as you would in a professional review session."
+      },
+      {
+        id: "TASK 22",
+        cat: "cat4",
+        title: "情境提示 (Contextual)",
+        desc: "提供包含目標客群年齡、公司規模及痛點，以便模型能產出精準無比、接地氣的答案。",
+        prompt: "Context: I work at a [companySize]-person [companyType]. Our product is a [productDesc]. Our target customers are [targetAudience].\n\nTask: Write three customer interview questions to understand why users are not adopting our new feature."
+      },
+      {
+        id: "TASK 23",
+        cat: "cat5",
+        title: "自我批評 (Self-Critique/Refine)",
+        desc: "第一步先產出草稿，第二步指令引導其自我檢查邏輯漏洞或缺失，並在第三步自行修正完畢，形成自我優化迭代。",
+        prompt: "Step 1: Write a persuasive paragraph arguing that [topic] increases productivity.\n\nStep 2: Now critically evaluate the paragraph you just wrote. Identify any logical weaknesses, missing evidence, or unconvincing arguments. Then rewrite it to address all the issues you found."
+      },
+      {
+        id: "TASK 24",
+        cat: "cat5",
+        title: "反思修正 (Reflection Prompting)",
+        desc: "依據給定的三項目標，自我評鑑是否「完全符合 (met) / 部分符合 / 未符合」，並依此評估結果進行結構化校正。",
+        prompt: "Task: Write a product description for wireless earbuds targeting gym-goers. The description must be under 80 words, use action-oriented language, and highlight sweat resistance and battery life.\n\nNow review your output against the three requirements. For each requirement, rate your compliance (met / partially met / not met) and rewrite the description to fully meet all three."
+      },
+      {
+        id: "TASK 25",
+        cat: "cat5",
+        title: "檢索增強生成 (RAG 模擬)",
+        desc: "嚴格指示模型僅能使用給予的文本進行回答。一發現超出範圍，必須直接回答找不到，藉此斬斷 AI 幻覺亂答的管道。",
+        prompt: "Based only on the following excerpts from our internal product documentation, answer the customer's question. Do not use any information outside of what is provided. If the answer cannot be found in the excerpts, clearly say so.\n\nDocumentation excerpts:\n[pasteDocExcerpts]\n\nCustomer question: [customerQuestion]"
+      },
+      {
+        id: "TASK 26",
+        cat: "cat5",
+        title: "知識生成 (Generated Knowledge)",
+        desc: "「知識預熱」技巧。先要求 AI 全面列出與主題相關的底層原理 or 評估要素，再利用這套自生知識框架執行後續複雜決策。",
+        prompt: "Step 1: List the key factors that typically determine whether a mobile app will succeed in the market. Be specific and comprehensive.\n\nStep 2: Using the factors you just listed as an evaluation framework, assess the following app idea and predict its likelihood of success: [appIdea]"
+      },
+      {
+        id: "TASK 27",
+        cat: "cat6",
+        title: "系統指令 (System Prompt)",
+        desc: "具有最高執行優先權的指令。奠定對話的角色身分、法律安全與基礎輸出樣式。",
+        prompt: "You are a professional business consultant. Rewrite provided text to be more polite and formal, specifically tailoring the tone for executive-level communication."
+      },
+      {
+        id: "TASK 28",
+        cat: "cat6",
+        title: "使用者指令 (User Prompt)",
+        desc: "即時提出的當前具體工作需求，繼承 System Prompt 定義的框架進行執行。",
+        prompt: "Rewrite this: 'I need the report by tomorrow, thanks.'"
+      },
+      {
+        id: "TASK 29",
+        cat: "cat6",
+        title: "開發者指令 (Developer Instructions)",
+        desc: "中介控制層。規範企業安全、隱私防護與 API 路由限制。下文展示其關鍵框架，並備受注目的是對 metadata、PII 與主題限制的防護機制。",
+        prompt: "VERSION: 2.4.1\nPOLICY_REF: CORP-AI-SAFETY-2026\nTARGET_ENVIRONMENT: Production / Customer-Facing\n\n1. Role and Core Objective\nYou function as the enterprise-grade API routing and compliance layer. Mediating user requests, enforcing corporate safety guidelines, and orchestrating approved tool execution.\n\n2. Tool Execution Rules\n- Authorized to invoke ExecuteInternalSearch() only when needed.\n- Strictly Confidential: Never expose raw SQL queries or API endpoints.\n\n3. Compliance and Guardrails\n- Redact detected PII automatically using [REDACTED].\n- Avoid: Emojis, colloquialisms, or investment/legal/medical diagnosis advice.\n\n4. Output Limitations\n- Max 300 words. Respond in the user's language.\n- Fallback on violation: ERR_COMPLIANCE_VIOLATION"
+      },
+      {
+        id: "TASK 30",
+        cat: "cat6",
+        title: "個人化背景設定 (Persistent Context)",
+        desc: "在 platform 中儲存的長期個人背景。明確告知 AI 使用者的專業角色、習慣排版、嚴格排除的大陸用語與詞彙（徹底杜絕 translation 腔）。",
+        prompt: "PROFILE & MASTER PROMPT:\n\n1. Professional Identity & Context\nRole: AI Educational Innovator, Instructional Designer.\nLocalization Target: Traditional Chinese (Taiwan).\n\n2. Terminology & Linguistic Constraints\nStrict Prohibitions: Never use translation-heavy Mainland China terms.\nProhibited Words: Do not use words like '優化' (use 改善/調整), '調研' (use 調查/研究), '核心' (use 重點/關鍵), '封裝', '維度', or '打擊'."
+      },
+      {
+        id: "TASK 31",
+        cat: "cat6",
+        title: "指令串接 (Prompt Chaining)",
+        desc: "流水線作業。將一項複雜工作拆成數個子任務：擷取要點 -> 撰寫摘要 -> 改寫為專業 C-Suite Email，成果循序傳遞。",
+        prompt: "Step 1: Extract all the key facts and figures from the following article. Output them as a numbered list.\n\n[After AI outputs, send Step 2]:\nStep 2: Using the facts from the list above, write a 200-word executive summary suitable for a board presentation.\n\n[After AI outputs, send Step 3]:\nStep 3: Now format the executive summary as a professional email to be sent to C-suite executives."
+      },
+      {
+        id: "TASK 32",
+        cat: "cat6",
+        title: "指令模板 (Prompt Template)",
+        desc: "利用 `[佔位符]` 封裝的可重複使用高規格指令框架。使用者僅需填入對應資料即可一鍵啟動任務。",
+        prompt: "You are a [ROLE] specializing in [DOMAIN]. Summarize the following [CONTENT_TYPE] for [TARGET_AUDIENCE].\n\nRequirements:\n- Length: [WORD_COUNT] words\n- Tone: [TONE: formal / casual / technical]\n- Focus on: [KEY_ASPECTS]\n- Exclude: [CONTENT_TO_OMIT]"
+      },
+      {
+        id: "TASK 33",
+        cat: "cat6",
+        title: "後設提示 (Meta Prompting)",
+        desc: "「讓 AI 寫 AI 的提示詞」。包含：請 AI 設計一個全新的提示詞、優化當前提示詞，或是為現有指令抓漏診斷。",
+        prompt: "Review the following prompt I wrote. Identify any ambiguities, missing context, or structural weaknesses, then provide an improved version:\n\n[Paste your prompt here]"
+      }
+    ];
+
+    const symbolsData = [
+      {
+        char: "- 或 *",
+        name: "項目符號與破折號 (TASK 38)",
+        desc: "相較於缺乏標點區隔的冗長文字，模型處理結構化列表的效率更高。將複雜資訊拆解為易於辨識的區塊，能有效防止模型在理解過程中遺漏細節。- 與 * 在 Markdown 中均為無序列表符號，兩者效果相同。",
+        example: "Analyze the following customer feedback and identify the top three issues:\n- Long waiting times\n- Unresponsive customer service"
+      },
+      {
+        char: "**文字**",
+        name: "星號與粗體語法 (TASK 39)",
+        desc: "粗體標示能引導模型在解析指令時，優先分配注意力權重於標記內容，極大化避免遺漏字數、特定語言限制等底線規則。",
+        example: "Write a short summary of the proposal. It is **extremely important** to keep the response under 100 words."
+      },
+      {
+        char: "&lt;tags&gt;...&lt;/tags&gt;",
+        name: "角括號與 XML 標籤 (TASK 40)",
+        desc: "做為高精確度的資料容器，將指令、背景資訊、參考資料嚴密隔開，徹底杜絕指令與參考文獻發生交叉語意混淆而產生錯誤，極受 API 開發青睞。",
+        example: "<context>You are an advisor</context>\n<instruction>Draft a report based on <data>...</data></instruction>"
+      },
+      {
+        char: "\\x60\\x60\\x60",
+        name: "三反引號 (TASK 41)",
+        desc: "將程式碼、原始資料或長文字段落，宣告為不受 AI 解析改寫影響的『獨立參考對象』，以保護原始碼結構完整不被 AI 亂解讀。",
+        example: "Review the following Python code for syntax errors:\n\x60\x60\x60\ndef greet(name):\n    print('Hello, ' + name)\n\x60\x60\x60"
+      },
+      {
+        char: "[ ]",
+        name: "方括號 (TASK 42)",
+        desc: "1. 提示詞變數佔位符：提醒使用者此處需替換成自訂資料。\n2. 程式代碼中用來定義陣列或進行索引項目存取（由 0 起算）。",
+        example: "Design a quiz for [target grade].\n代碼例：let fruits = ['apple', 'banana']; let first = fruits[0];"
+      },
+      {
+        char: "{ }",
+        name: "大括號 (TASK 43)",
+        desc: "在 JS、Java、C++ 等程式語言中，用於定義函式、條件判斷、迴圈等程式碼運行的獨立區塊 (Code Block)。",
+        example: "function test() {\n  let score = 100;\n  return score;\n}"
+      },
+      {
+        char: "( )",
+        name: "小括號 (TASK 44)",
+        desc: "在程式代碼中主要用於「函式的參數傳遞」或「控制數學、邏輯運算的優先順序」。確保圓括號內的運算先被執行。",
+        example: "let result = (2 + 3) * 4; // 先加後乘\ncalculateTotal(price, tax);"
+      },
+      {
+        char: "\" \" 或 ' '",
+        name: "雙引號與單引號 (TASK 45)",
+        desc: "In coding, quotes define literal string data, telling the engine that this segment is absolute text rather than programmatic commands.",
+        example: "let userName = \"Timothy\";"
+      },
+      {
+        char: "=",
+        name: "等號 (TASK 46)",
+        desc: "在程式代碼中代表「賦值 (Assignment)」，表示將等號右邊的數值、結果，存入並綁定給等號左側的變數，並非數學意義上的相等。",
+        example: "let score = 100; // 將100獲取分值score"
+      },
+      {
+        char: ";",
+        name: "分號 (TASK 47)",
+        desc: "在編譯型與直譯型程式碼中表示「指令的結束」，如同標點符號的句點，告知執行系統可以繼續處理下一行。",
+        example: "let x = 5;\nlet y = 10;"
+      }
+    ];
+
+    const notebookLMPitfalls = [
+      {
+        id: "1",
+        issue: "同時啟用過多來源，造成內容交叉污染與失焦",
+        desc: "當勾選大量不相關來源時，NotebookLM 回答會混入無關章節資訊，干擾核心分析。",
+        solution: "Analyze only the document titled \"[fileName]\". Use no information from any other source in the notebook. If relevant information cannot be found in this document, explicitly state that the information is unavailable rather than inferring it from other sources."
+      },
+      {
+        id: "2",
+        issue: "滿足於第一版淺層回答，缺乏深度追問",
+        desc: "AI 首發生成的內容大多偏向大綱摘要層。必須利用指令迫使模型挖掘背後根源與關聯性。",
+        solution: "The previous response provides only a surface-level summary. Conduct a second-level analysis by identifying underlying causes, hidden patterns, assumptions, and implications. Support each insight with specific evidence from [chapterName] and explain why it is significant."
+      },
+      {
+        id: "3",
+        issue: "缺乏結構化輸出格式，導致後續無法整合",
+        desc: "系統回覆如果是長篇大論，極難直接貼入測驗系統、簡報大綱、資料庫或試算表。",
+        solution: "Extract [count] multiple-choice questions from the source material. Present the output as a structured table containing the following columns: [columns]. Do not provide narrative explanations outside the table."
+      },
+      {
+        id: "4",
+        issue: "過度依賴內建 FAQ 或時間軸範本，限縮彈性",
+        desc: "套用内建制式框架往往缺乏學科整合的彈性。應強制模型建立自訂的分析模型與框架。",
+        solution: "Do not use any default template. Reorganize the content into a custom conceptual framework with three dimensions: [dimension1], [dimension2], and [dimension3]. For each concept, explain the relationships among these dimensions and provide representative examples."
+      },
+      {
+        id: "5",
+        issue: "忽略舊來源選取狀態，使回答混雜過期資訊",
+        desc: "歷史勾選來源仍會持續干擾問答。需以指令完全編譯排除、隔絕其他干擾因子。",
+        solution: "Ignore all previously referenced documents. Restrict your analysis exclusively to the currently selected document titled \"[fileName]\". Before answering, confirm that all cited evidence originates from this document only."
+      },
+      {
+        id: "6",
+        issue: "提問過於寬泛空洞，AI 只能回覆虛無長文",
+        desc: "問題若不限縮目標與評估維度，AI 就會生成看似正確卻完全沒有實施價值的套話。",
+        solution: "Identify the [count] most critical operational risks discussed in the document. For each risk, provide:\n- Supporting evidence from the text\n- Potential business impact\n- Likelihood assessment\n- Recommended mitigation strategy\nRank the risks from highest to lowest priority and justify the ranking."
+      },
+      {
+        id: "7",
+        issue: "缺乏人工驗證，致使 AI 過度推論與出錯",
+        desc: "AI 有時會過度推論。需指示模型逐項比對底層的核心文件或大綱，列出相左或不足之處，建立防錯審核流程。",
+        solution: "Review the generated output against the official framework provided below. Identify any inconsistencies, unsupported claims, missing concepts, or incorrect terminology. Revise the content accordingly and provide a brief audit report summarizing all corrections made."
+      }
+    ];
+
+    let currentActiveTaskId = "TASK 2";
+
+    // --- 初始化執行 ---
+    window.onload = function() {
+      renderPart2Categories();
+      renderTasksList();
+      renderSymbolsGrid();
+      renderNotebookLMPitfalls();
+      
+      // 預設載入 TASK 2 與 Element 1
+      selectTask("TASK 2");
+      selectElement(1);
+
+      // 監聽搜尋框
+      document.getElementById('global-search').addEventListener('input', handleSearch);
+      document.getElementById('global-search-mobile').addEventListener('input', handleSearch);
+    };
+
+    // --- 切換 Tab 邏輯 ---
+    function switchTab(tabId) {
+      // 隱藏所有
+      const tabContents = document.querySelectorAll('.tab-content');
+      tabContents.forEach(el => el.classList.add('hidden'));
+
+      // 顯示目標
+      document.getElementById(tabId).classList.remove('hidden');
+
+      // 更新按鈕 active 樣式
+      const buttons = document.querySelectorAll('.sidebar-btn');
+      buttons.forEach(btn => btn.classList.remove('active', 'bg-indigo-50', 'text-indigo-600', 'dark:bg-slate-800', 'dark:text-white'));
+
+      // 找出哪一個按鈕對應
+      const targetBtn = document.getElementById('btn-' + tabId);
+      if (targetBtn) {
+        targetBtn.classList.add('active', 'bg-indigo-50', 'text-indigo-600', 'dark:bg-slate-800', 'dark:text-white');
+      }
+
+      // 如果是在行動裝置，點擊選單後自動收合 sidebar
+      if (window.innerWidth < 768) {
+        toggleMobileSidebar(false);
+      }
+
+      // 滾動至頂部
+      document.getElementById('main-content-area').scrollTop = 0;
+    }
+
+    // --- 行動裝置側邊欄開關 ---
+    function toggleMobileSidebar(forceState = null) {
+      const sidebar = document.getElementById('sidebar');
+      const isHidden = sidebar.classList.contains('-translate-x-full');
+      
+      let targetState = isHidden;
+      if (forceState !== null) {
+        targetState = forceState;
+      }
+
+      if (targetState) {
+        sidebar.classList.remove('-translate-x-full');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+      }
+    }
+
+    // --- 主題切換 (Dark Mode) ---
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      const isDark = html.classList.contains('dark');
+      if (isDark) {
+        html.classList.remove('dark');
+        document.getElementById('theme-icon-light').classList.remove('hidden');
+        document.getElementById('theme-icon-dark').classList.add('hidden');
+      } else {
+        html.classList.add('dark');
+        document.getElementById('theme-icon-light').classList.add('hidden');
+        document.getElementById('theme-icon-dark').classList.remove('hidden');
+      }
+    }
+
+    // --- 複製文字機制 (相容 iframe 備用機制) ---
+    function copyToClipboard(elementId) {
+      const text = document.getElementById(elementId).innerText || document.getElementById(elementId).textContent;
+      performCopy(text);
+    }
+
+    // --- 執行複製機制 ---
+    function performCopy(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+          showToast("已成功複製提示詞！");
+        } else {
+          showToast("複製失敗，請手動複製");
+        }
+      } catch (err) {
+        showToast("您的瀏覽器暫不支援複製，請手動複製");
+      }
+
+      document.body.removeChild(textArea);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').innerText = message;
+      toast.classList.remove('translate-y-12', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-12', 'opacity-0');
+      }, 2500);
+    }
+
+    // --- Element 解構切換 ---
+    function selectElement(id) {
+      const detail = elementDetails[id];
+      if (!detail) return;
+
+      document.getElementById('elem-title').innerText = detail.title;
+      document.getElementById('elem-desc').innerText = detail.desc;
+      
+      const codeBlock = document.getElementById('elem-code-block');
+      const container = document.getElementById('elem-example-container');
+      
+      if (detail.example) {
+        codeBlock.innerText = detail.example;
+        container.classList.remove('hidden');
+      } else {
+        container.classList.add('hidden');
+      }
+
+      // 更新側欄 active 樣式
+      const items = document.querySelectorAll('.element-item');
+      items.forEach((item, index) => {
+        if (index + 1 === id) {
+          item.classList.add('bg-indigo-50', 'dark:bg-slate-800', 'border-indigo-200', 'dark:border-indigo-900');
+        } else {
+          item.classList.remove('bg-indigo-50', 'dark:bg-slate-800', 'border-indigo-200', 'dark:border-indigo-900');
+        }
+      });
+    }
+
+    // --- PART 2 分類與任務動態渲染 ---
+    function renderPart2Categories() {
+      const container = document.getElementById('part2-categories-nav');
+      container.innerHTML = '';
+      
+      taskCategories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.id = `btn-tab-${cat.id}`;
+        btn.className = "sidebar-btn flex items-center px-3 py-2 text-sm font-medium rounded-lg w-full text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800";
+        btn.innerHTML = `<span class="mr-2">📁</span> ${cat.name}`;
+        btn.onclick = () => {
+          switchTab('tab-part2-hub');
+          // 設為按鈕 active 狀態
+          const buttons = document.querySelectorAll('.sidebar-btn');
+          buttons.forEach(b => b.classList.remove('active', 'bg-indigo-50', 'text-indigo-600', 'dark:bg-slate-800', 'dark:text-white'));
+          btn.classList.add('active', 'bg-indigo-50', 'text-indigo-600', 'dark:bg-slate-800', 'dark:text-white');
+          
+          // 自動過濾該分類下的任務
+          filterCategory(cat.id);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTasksList(filterCatId = null) {
+      const container = document.getElementById('tasks-list-container');
+      container.innerHTML = '';
+
+      const filtered = filterCatId 
+        ? tasksData.filter(t => t.cat === filterCatId)
+        : tasksData;
+
+      filtered.forEach(task => {
+        const item = document.createElement('div');
+        item.id = `task-item-${task.id}`;
+        item.className = "task-nav-item cursor-pointer p-3 rounded-lg border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all flex justify-between items-start";
+        item.onclick = () => selectTask(task.id);
+        
+        item.innerHTML = `
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-[10px] font-bold text-indigo-500 uppercase">${task.id}</span>
+              <span class="text-xs font-bold text-slate-400">|</span>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">${task.title}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 line-clamp-1 mt-1">${task.desc}</p>
+          </div>
+          <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        `;
+        container.appendChild(item);
+      });
+
+      // 建立上方的 Pills 快速過濾器
+      renderFilterPills(filterCatId);
+    }
+
+    function renderFilterPills(activeCatId) {
+      const container = document.getElementById('task-filter-pills');
+      container.innerHTML = '';
+
+      // 全部按鈕
+      const allBtn = document.createElement('button');
+      allBtn.className = `px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${!activeCatId ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`;
+      allBtn.innerText = '顯示全部';
+      allBtn.onclick = () => filterCategory(null);
+      container.appendChild(allBtn);
+
+      taskCategories.forEach(cat => {
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${activeCatId === cat.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'}`;
+        // 取出前面的分類序號
+        btn.innerText = cat.name.split('：')[1] || cat.name;
+        btn.onclick = () => filterCategory(cat.id);
+        container.appendChild(btn);
+      });
+    }
+
+    function filterCategory(catId) {
+      renderTasksList(catId);
+      // 如果過濾後有任務，預設點選第一個
+      const filtered = catId ? tasksData.filter(t => t.cat === catId) : tasksData;
+      if (filtered.length > 0) {
+        selectTask(filtered[0].id);
+      }
+    }
+
+    // --- 任務詳情與即時編輯 (Prompt Lab) ---
+    function selectTask(taskId) {
+      const task = tasksData.find(t => t.id === taskId);
+      if (!task) return;
+
+      currentActiveTaskId = taskId;
+
+      document.getElementById('task-detail-id').innerText = task.id;
+      document.getElementById('task-detail-title').innerText = task.title;
+      document.getElementById('task-detail-desc').innerText = task.desc;
+      
+      // 更新選單 Active 狀態
+      document.querySelectorAll('.task-nav-item').forEach(el => {
+        el.classList.remove('border-indigo-400', 'dark:border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/20');
+      });
+      const activeItem = document.getElementById(`task-item-${task.id}`);
+      if (activeItem) {
+        activeItem.classList.add('border-indigo-400', 'dark:border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/20');
+      }
+
+      // 分析佔位符 [placeholder] 並生成編輯 UI
+      setupPromptLab(task.prompt);
+    }
+
+    function setupPromptLab(rawPrompt) {
+      const promptBlock = document.getElementById('task-detail-prompt-block');
+      const labContainer = document.getElementById('prompt-lab-container');
+      const inputsContainer = document.getElementById('prompt-lab-inputs');
+      
+      // 找出所有 [變數名稱]
+      const regex = /\[([^\]]+)\]/g;
+      let match;
+      const placeholders = [];
+      while ((match = regex.exec(rawPrompt)) !== null) {
+        if (!placeholders.includes(match[1])) {
+          placeholders.push(match[1]);
+        }
+      }
+
+      if (placeholders.length > 0) {
+        labContainer.classList.remove('hidden');
+        inputsContainer.innerHTML = '';
+        
+        placeholders.forEach(ph => {
+          const wrapper = document.createElement('div');
+          wrapper.className = "flex flex-col space-y-1";
+          
+          // 為特定變數提供友善預設值
+          let defaultVal = ph;
+          if (ph === 'target grade') defaultVal = "高中二年級";
+          if (ph === 'topic') defaultVal = "環境永續發展與科技運用";
+          if (ph === 'discount1') defaultVal = "8";
+          if (ph === 'discount2') defaultVal = "9";
+          if (ph === 'price') defaultVal = "10000";
+          if (ph === 'rate') defaultVal = "15";
+          if (ph === 'productType') defaultVal = "訂閱制專案管理軟體";
+          if (ph === 'workStyle') defaultVal = "遠距辦公與混合作業模式";
+          if (ph === 'stepsCount') defaultVal = "4";
+          if (ph === 'stockName') defaultVal = "標普 500 (S&P 500)";
+          if (ph === 'docType') defaultVal = "智慧醫療照護系統商業計畫書";
+          if (ph === 'wordCount') defaultVal = "100";
+          if (ph === 'productInfo') defaultVal = "降噪極限運動耳機，具備防水及24小時超長續航力。";
+          if (ph === 'point1') defaultVal = "營運成本降低";
+          if (ph === 'point2') defaultVal = "環境保護衝擊";
+          if (ph === 'point3') defaultVal = "長期擴充性";
+          if (ph === 'articleText') defaultVal = "[此處可貼上長篇文章]";
+          if (ph === 'roleTitle') defaultVal = "手機App使用者介面 (UX) 設計師";
+          if (ph === 'domain') defaultVal = "行動化平台與高齡友善介面";
+          if (ph === 'companySize') defaultVal = "50";
+          if (ph === 'companyType') defaultVal = "營建工程 SaaS 工具軟體新創公司";
+          if (ph === 'productDesc') defaultVal = "針對工地經理的工程回報 App";
+          if (ph === 'targetAudience') defaultVal = "35-55 歲不甚熟悉新興軟體科技的工務負責人";
+          if (ph === 'customerText') defaultVal = "[貼上客戶的反饋評論]";
+          if (ph === 'topic') defaultVal = "在家工作(WFH)能提升團隊協作生產力";
+          if (ph === 'appIdea') defaultVal = "「結合AI的銀髮族用藥提醒與遠端諮詢App」";
+
+          wrapper.innerHTML = `
+            <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">${ph}</label>
+            <input type="text" data-ph="${ph}" value="${defaultVal}" oninput="updateLabPrompt()" class="lab-input px-3 py-1.5 text-xs rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:ring-1 focus:ring-indigo-500">
+          `;
+          inputsContainer.appendChild(wrapper);
+        });
+
+        // 首次更新
+        updateLabPrompt();
+      } else {
+        labContainer.classList.add('hidden');
+        promptBlock.innerText = rawPrompt;
+      }
+    }
+
+    function updateLabPrompt() {
+      const task = tasksData.find(t => t.id === currentActiveTaskId);
+      if (!task) return;
+
+      let compiled = task.prompt;
+      const inputs = document.querySelectorAll('.lab-input');
+      inputs.forEach(input => {
+        const ph = input.getAttribute('data-ph');
+        const val = input.value;
+        // 取代所有該變數
+        compiled = compiled.split(`[${ph}]`).join(val);
+      });
+
+      document.getElementById('task-detail-prompt-block').innerText = compiled;
+    }
+
+    function copyActiveTaskPrompt() {
+      const text = document.getElementById('task-detail-prompt-block').innerText;
+      performCopy(text);
+    }
+
+    // --- PART 4 標記符號動態渲染 ---
+    function renderSymbolsGrid() {
+      const container = document.getElementById('symbols-grid');
+      container.innerHTML = '';
+
+      symbolsData.forEach((sym, index) => {
+        const card = document.createElement('div');
+        card.className = "bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-3";
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded font-mono text-sm bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold">${sym.char}</span>
+              <span class="text-[10px] text-slate-400">MARKDOWN</span>
+            </div>
+            <h4 class="text-base font-bold text-slate-950 dark:text-white mt-3">${sym.name}</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-1.5">${sym.desc}</p>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] text-slate-400 uppercase">
+              <span>語法示範</span>
+              <button data-index="${index}" class="copy-symbol-btn text-indigo-500 hover:text-indigo-600 font-bold">複製</button>
+            </div>
+            <pre class="p-2.5 rounded bg-slate-950 text-emerald-400 font-mono text-[11px] overflow-x-auto whitespace-pre border border-slate-800">${sym.example}</pre>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // 透過安全的方式監聽點擊，防止 `SyntaxError`
+      const buttons = container.querySelectorAll('.copy-symbol-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const index = parseInt(e.target.getAttribute('data-index'));
+          performCopy(symbolsData[index].example);
+        });
+      });
+    }
+
+    // --- PART 5 NotebookLM 動態渲染 ---
+    function renderNotebookLMPitfalls() {
+      const container = document.getElementById('notebooklm-pitfalls-container');
+      container.innerHTML = '';
+
+      notebookLMPitfalls.forEach((pit, index) => {
+        const card = document.createElement('div');
+        card.className = "bg-white dark:bg-slate-900 p-6 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4";
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-xs">雷 ${pit.id}</span>
+              <h4 class="text-base font-extrabold text-slate-900 dark:text-white">${pit.issue}</h4>
+            </div>
+            <button data-index="${index}" class="copy-pitfall-btn px-2.5 py-1 rounded bg-indigo-50 dark:bg-slate-800 hover:bg-indigo-100 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-colors">
+              複製精準提示詞
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div class="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-400">
+              <span class="font-bold block mb-1">❌ 盲點與缺點</span>
+              ${pit.desc}
+            </div>
+            <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-400 font-mono">
+              <span class="font-bold block mb-1 font-sans">⚡ 推薦解決提示詞 (精準英文控制)</span>
+              <code>${pit.solution.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      // 綁定複製事件
+      const buttons = container.querySelectorAll('.copy-pitfall-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const index = parseInt(e.target.getAttribute('data-index'));
+          performCopy(notebookLMPitfalls[index].solution);
+        });
+      });
+    }
+
+    // --- 搜尋邏輯 ---
+    function handleSearch(e) {
+      const val = e.target.value.toLowerCase().trim();
+      const resultsSection = document.getElementById('search-results-section');
+      const resultsContainer = document.getElementById('search-results-container');
+      const tabContents = document.querySelectorAll('.tab-content');
+
+      if (val === '') {
+        // 如果清空，回到引言頁並隱藏搜尋區
+        clearSearch();
+        return;
+      }
+
+      // 隱藏所有 tab 區塊
+      tabContents.forEach(el => el.classList.add('hidden'));
+      resultsSection.classList.remove('hidden');
+
+      // 開始全局過濾
+      resultsContainer.innerHTML = '';
+      let matchCount = 0;
+
+      // 1. 搜尋 Tasks
+      tasksData.forEach(task => {
+        if (task.title.toLowerCase().includes(val) || task.id.toLowerCase().includes(val) || task.desc.toLowerCase().includes(val) || task.prompt.toLowerCase().includes(val)) {
+          matchCount++;
+          const row = document.createElement('div');
+          row.className = "p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-indigo-500 transition-colors cursor-pointer flex justify-between items-center";
+          row.onclick = () => {
+            clearSearchInputs();
+            switchTab('tab-part2-hub');
+            selectTask(task.id);
+          };
+          row.innerHTML = `
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">${task.id}</span>
+                <span class="font-bold text-sm">${task.title}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${task.desc}</p>
+            </div>
+            <span class="text-xs text-indigo-500 font-medium">跳轉至分類 →</span>
+          `;
+          resultsContainer.appendChild(row);
+        }
+      });
+
+      // 2. 搜尋 標記符號
+      symbolsData.forEach(sym => {
+        if (sym.name.toLowerCase().includes(val) || sym.char.toLowerCase().includes(val) || sym.desc.toLowerCase().includes(val) || sym.example.toLowerCase().includes(val)) {
+          matchCount++;
+          const row = document.createElement('div');
+          row.className = "p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-indigo-500 transition-colors cursor-pointer flex justify-between items-center";
+          row.onclick = () => {
+            clearSearchInputs();
+            switchTab('tab-part4-symbols');
+          };
+          row.innerHTML = `
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">符號</span>
+                <span class="font-bold text-sm">${sym.char} | ${sym.name}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${sym.desc}</p>
+            </div>
+            <span class="text-xs text-indigo-500 font-medium">跳轉至符號區 →</span>
+          `;
+          resultsContainer.appendChild(row);
+        }
+      });
+
+      // 3. 搜尋 NotebookLM 雷區
+      notebookLMPitfalls.forEach(pit => {
+        if (pit.issue.toLowerCase().includes(val) || pit.desc.toLowerCase().includes(val) || pit.solution.toLowerCase().includes(val)) {
+          matchCount++;
+          const row = document.createElement('div');
+          row.className = "p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl hover:border-indigo-500 transition-colors cursor-pointer flex justify-between items-center";
+          row.onclick = () => {
+            clearSearchInputs();
+            switchTab('tab-part5-notebooklm');
+          };
+          row.innerHTML = `
+            <div>
+              <div class="flex items-center space-x-2">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold">NotebookLM 雷 ${pit.id}</span>
+                <span class="font-bold text-sm">${pit.issue}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${pit.desc}</p>
+            </div>
+            <span class="text-xs text-indigo-500 font-medium">跳轉至實戰區 →</span>
+          `;
+          resultsContainer.appendChild(row);
+        }
+      });
+
+      if (matchCount === 0) {
+        resultsContainer.innerHTML = `
+          <div class="p-8 text-center text-slate-500">
+            <span class="text-2xl block mb-2">🔍</span>
+            找不到與「<span class="text-indigo-500 font-bold">${val}</span>」相符的內容，請試著輸入其他關鍵字。
+          </div>
+        `;
+      }
+    }
+
+    function clearSearchInputs() {
+      document.getElementById('global-search').value = '';
+      document.getElementById('global-search-mobile').value = '';
+    }
+
+    function clearSearch() {
+      clearSearchInputs();
+      document.getElementById('search-results-section').classList.add('hidden');
+      switchTab('tab-intro');
+    }
+  </script>
+</body>
+</html>
